@@ -1,9 +1,15 @@
 ascii_art
+chat_agent
 coder_agent
+context_loader
 core
+data_loader
 editor_agent
+folder_structure
 main
+memory
 pipeline
 planner_agent
+read_image
 sandbox
 ui

@@ -1,10 +1,15 @@
 README.md
+chat_agent.py
 coder_agent.py
+context_loader.py
+data_loader.py
 editor_agent.py
+folder_structure.py
 main.py
 pipeline.py
 planner_agent.py
 pyproject.toml
+read_image.py
 sandbox.py
 ascii_art/__init__.py
 ascii_art/friday_hud.py

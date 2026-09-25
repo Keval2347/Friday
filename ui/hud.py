@@ -37,7 +37,7 @@ class HUD(Static):
 
     def _redraw(self) -> None:
         width = max(self.size.width, 20)
-        height = max(self.size.height, 10)
+        height = max(self.size.height, 8)
         compact = (
             width < config.COMPACT_WIDTH_THRESHOLD
             or height < config.MIN_HEIGHT_THRESHOLD

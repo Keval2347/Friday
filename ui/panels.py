@@ -13,16 +13,45 @@ from __future__ import annotations
 from rich.text import Text
 from textual.widgets import Static
 
-from ascii_art.patterns import render_waveform
 from core import config
 from ui import theme
 
+# Real system metrics via psutil (already installed in venv)
+try:
+    import psutil as _psutil
+    _PSUTIL_OK = True
+    _psutil.cpu_percent(interval=None)  # prime the measurement
+except ImportError:
+    _PSUTIL_OK = False
 
-def _kv_lines(rows: list[tuple[str, str]], label_width: int = 18) -> Text:
+
+def _get_cpu_temp() -> str:
+    """Return CPU temperature as 'XX°C' or 'N/A' (Windows doesn't expose sensors)."""
+    if not _PSUTIL_OK:
+        return "N/A"
+    try:
+        temps = _psutil.sensors_temperatures()
+        if not temps:
+            return "N/A"
+        for entries in temps.values():
+            if entries:
+                return f"{entries[0].current:.0f}°C"
+    except (AttributeError, NotImplementedError, OSError):
+        pass
+    return "N/A"
+
+def _kv_lines(rows: list[tuple[str, str]], label_width: int = 14) -> Text:
     text = Text()
     for i, (label, value) in enumerate(rows):
-        text.append(f"{label:<{label_width}}", style=theme.COLOR_TEXT_DIM)
-        text.append(f"{value}\n" if i != len(rows) - 1 else value, style=theme.COLOR_TEXT)
+        text.append(f"{label:<{label_width}}", style=theme.COLOR_LABEL)
+        # Special coloring for status values
+        if value in ("ONLINE", "ACTIVE", "OK", "CLEAR", "SECURE"):
+            val_style = f"bold {theme.COLOR_OK}"
+        elif value in ("OFFLINE", "ERROR", "CRITICAL"):
+            val_style = f"bold {theme.COLOR_CRITICAL}"
+        else:
+            val_style = theme.COLOR_VALUE
+        text.append(f"{value}\n" if i != len(rows) - 1 else value, style=val_style)
     return text
 
 
@@ -63,10 +92,10 @@ class Panel(Static):
 
 
 class SystemStatusPanel(Panel):
-    """[ SYSTEM STATUS ] -- includes a live session uptime field."""
+    """[ SYSTEM STATUS ] -- includes live session uptime, real CPU%, RAM%, temp."""
 
     def __init__(self, **kwargs) -> None:
-        super().__init__("SYSTEM STATUS", self._content, refresh_seconds=1.0, **kwargs)
+        super().__init__("SYSTEM STATUS", self._content, refresh_seconds=2.0, **kwargs)
         self._ticks = 0
 
     def _advance(self) -> None:
@@ -75,56 +104,18 @@ class SystemStatusPanel(Panel):
 
     def _content(self, tick: int) -> Text:
         h, rem = divmod(self._ticks, 3600)
-        m, s = divmod(rem, 60)
+        m, s   = divmod(rem, 60)
+
         rows = []
         for label, value in config.SYSTEM_STATUS_FIELDS:
             if label == "UPTIME":
                 value = f"{h:02d}:{m:02d}:{s:02d}"
+            elif label == "CPU LOAD" and _PSUTIL_OK:
+                value = f"{_psutil.cpu_percent(interval=None):05.1f}%"
+            elif label == "MEMORY" and _PSUTIL_OK:
+                value = f"{_psutil.virtual_memory().percent:05.1f}%"
+            elif label == "SYSTEM TEMP":
+                value = _get_cpu_temp()
             rows.append((label, value))
         return _kv_lines(rows)
 
-
-def core_modules_content(tick: int) -> Text:
-    return _kv_lines(config.CORE_MODULES)
-
-
-def diagnostics_content(tick: int) -> Text:
-    return _kv_lines(config.DIAGNOSTICS_FIELDS)
-
-
-def signal_strength_content(tick: int) -> Text:
-    text = Text()
-    for i, (label, fraction) in enumerate(config.SIGNAL_STRENGTH_FIELDS):
-        pct = round(fraction * 100)
-        text.append(f"{label:<13}", style=theme.COLOR_TEXT_DIM)
-        text.append(_bracket_bar(fraction), style=theme.COLOR_HUD_MAIN)
-        text.append(f" {pct:>3}%", style=theme.COLOR_TEXT)
-        if i != len(config.SIGNAL_STRENGTH_FIELDS) - 1:
-            text.append("\n")
-    return text
-
-
-def threat_level_content(tick: int) -> Text:
-    """A single, simple status indicator -- no decorative bar/scale."""
-    text = Text()
-    text.append("\u25cf ", style=theme.COLOR_OK)
-    text.append("STATUS: ", style=theme.COLOR_TEXT_DIM)
-    text.append("SECURE", style=f"bold {theme.COLOR_OK}")
-    return text
-
-
-class DataStreamPanel(Panel):
-    """[ DATA STREAM ] -- animated waveform strip plus packet stats."""
-
-    WAVEFORM_HEIGHT = 5
-
-    def __init__(self, **kwargs) -> None:
-        super().__init__("DATA STREAM", self._content, refresh_seconds=0.4, **kwargs)
-
-    def _content(self, tick: int) -> Text:
-        width = max(self.size.width - 2, 20)
-        text = Text()
-        text.append(render_waveform(width, self.WAVEFORM_HEIGHT, tick))
-        text.append("\n\n")
-        text.append(_kv_lines(config.DATA_STREAM_FIELDS))
-        return text

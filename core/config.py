@@ -1,65 +1,29 @@
 """
 core/config.py
 
-Static identity/version constants plus the literal panel content
-specified by the reference image. Nothing here touches a network,
-a database, or an AI API -- it's display data only.
+Static identity/version constants, layout thresholds, and feature
+configuration for the F.R.I.D.A.Y. terminal.  Nothing here touches
+a network, a database, or an AI API -- it's display data only.
 """
 
 APP_NAME = "F.R.I.D.A.Y."
 APP_FULL_NAME = "F.R.I.D.A.Y. TERMINAL"
-VERSION = "v0.1.0"
+VERSION = "v0.3.0"
 
-AI_CORE_STATUS = "STANDBY"
+AI_CORE_STATUS = "ONLINE"
 SYSTEM_STATUS = "ONLINE"
 TERMINAL_MODE = "INTERACTIVE"
 
 # -- [ SYSTEM STATUS ] -------------------------------------------------
+# CPU LOAD and MEMORY are overridden at runtime by psutil in panels.py.
+# SYSTEM TEMP shows real sensor data or 'N/A' on Windows.
 SYSTEM_STATUS_FIELDS = [
-    ("AI CORE", "STANDBY"),
-    ("MEMORY", "24%"),
-    ("CPU LOAD", "06%"),
-    ("SYSTEM TEMP", "41\u00b0C"),
-    ("UPTIME", None),  # filled in live by the panel (elapsed session time)
-    ("TERMINAL", "ACTIVE"),
-]
-
-# -- [ CORE MODULES ] ---------------------------------------------------
-CORE_MODULES = [
-    ("NEURAL INTERFACE", "OK"),
-    ("LANGUAGE ENGINE", "OK"),
-    ("SYNTHETIC MEMORY", "OK"),
-    ("LOGIC PROCESSOR", "OK"),
-    ("DATA STREAM", "OK"),
-]
-
-# -- [ DATA STREAM ] ------------------------------------------------------
-DATA_STREAM_FIELDS = [
-    ("PACKETS/S", "1.34K"),
-    ("INBOUND", "812"),
-    ("OUTBOUND", "612"),
-    ("ERROR RATE", "0.00%"),
-]
-
-# -- [ DIAGNOSTICS ] -------------------------------------------------------
-DIAGNOSTICS_FIELDS = [
-    ("DIAGNOSTIC RUN", "OK"),
-    ("SYSTEM CHECK", "OK"),
-    ("MEMORY CHECK", "OK"),
-    ("CORE INTEGRITY", "OK"),
-    ("NETWORK STATUS", "OK"),
-    ("DISK STATUS", "OK"),
-    ("AI SUBSYSTEM", "OK"),
-    ("THREAT SCAN", "CLEAR"),
-]
-
-# -- [ SIGNAL STRENGTH ] -- (label, fraction 0..1) -----------------------
-SIGNAL_STRENGTH_FIELDS = [
-    ("CORE SIGNAL", 1.00),
-    ("NEURAL LINK", 0.92),
-    ("DATA LINK", 0.78),
-    ("VOICE LINK", 0.65),
-    ("VISION LINK", 0.45),
+    ("AI CORE",     "ONLINE"),
+    ("MEMORY",      "--.--%"),   # filled live by psutil
+    ("CPU LOAD",    "--.--%"),   # filled live by psutil
+    ("SYSTEM TEMP", "N/A"),      # filled live (Windows: N/A)
+    ("UPTIME",      None),       # filled live by the panel (elapsed session time)
+    ("TERMINAL",    "ACTIVE"),
 ]
 
 # -- [ SHORTCUTS ] --------------------------------------------------------
@@ -67,10 +31,11 @@ SHORTCUTS = [
     ("ENTER", "Send Message"),
     ("CTRL+L", "Clear Screen"),
     ("CTRL+Q", "Exit Terminal"),
+    ("F3", "Copy Last Response"),
     ("\u2191", "Previous Input"),
     ("\u2193", "Next Input"),
     ("TAB", "Auto Complete"),
-    ("/?", "Help Menu"),
+    ("/help", "Help Menu"),
 ]
 
 # Boot sequence lines played once on startup.
@@ -78,10 +43,13 @@ BOOT_SEQUENCE = [
     "SYSTEM BOOT",
     "CLEARING TERMINAL ......... OK",
     "INITIALIZING TERMINAL ..... OK",
-    "LOADING BOOT INFORMATION .. OK",
+    "HARDWARE MONITOR (CPU/RAM)  OK",
     "RENDERING ASCII HUD ....... OK",
-    "RUNNING DIAGNOSTICS ....... OK",
-    "AI CORE .................... STANDBY",
+    "TOKEN STREAMING ENGINE .... OK",
+    "CONSOLE & CLIPBOARD ENGINE  OK",
+    "LOADING CHAT MODEL ........ OK",
+    "MULTI-AGENT BUILD PIPELINE  OK",
+    "AI CORE .................... ONLINE",
     "TERMINAL READY",
 ]
 
@@ -91,3 +59,24 @@ BOOT_SEQUENCE = [
 WIDE_LAYOUT_WIDTH = 120
 COMPACT_WIDTH_THRESHOLD = 100
 MIN_HEIGHT_THRESHOLD = 30
+
+# -- Extended responsive thresholds (auto-fit) ----------------------------
+MINIMAL_WIDTH_THRESHOLD = 80    # Below: hide shortcuts panel too
+NARROW_PANEL_WIDTH_THRESHOLD = 140  # Below: use slimmer side columns (24 vs 30)
+TINY_HEIGHT_THRESHOLD = 25      # Below: hide the HUD entirely
+SHORT_HEIGHT_THRESHOLD = 35     # Below: shrink bottom row height
+
+# -- Chat streaming & failover -------------------------------------------
+CHAT_PRIMARY_MODEL = "qwen/qwen3.8-27b"
+CHAT_FALLBACK_MODEL = "llama-3.1-8b-instant"
+CHAT_MAX_TOKENS = 800            # keep under Groq free-tier OTPM limit
+CHAT_STREAM_THROTTLE_MS = 40     # min ms between console re-renders
+CHAT_RESUME_MIN_CHARS = 30       # min accumulated chars for contextual resume
+
+# -- File context injection -----------------------------------------------
+CONTEXT_MAX_LINES = 200           # max lines to inject from a single @file
+CONTEXT_MAX_FILES = 3             # max files per prompt
+
+# -- Persistent memory ----------------------------------------------------
+HISTORY_DB_PATH = "~/.friday/history.db"
+MAX_HISTORY_TURNS = 10            # sliding window for prompt context

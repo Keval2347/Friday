@@ -1,51 +1,96 @@
 """
 ui/theme.py
 
-Deep Ocean Blue terminal palette + Textual CSS. Every widget pulls its
-colors from here. Dark navy / near-black backgrounds with cyan/electric
-blue accents -- a clean futuristic HUD aesthetic rather than a
-decorative cyberpunk one. `COLOR_USER_TEXT` remains the one deliberate
-exception color (a crisp near-white) so a user's own typed console
-lines are easy to pick out from SYSTEM/F.R.I.D.A.Y. output at a
-glance, without introducing an off-palette hue.
+F.R.I.D.A.Y. Multi-Spectrum Palette — dark charcoal base with a carefully curated set of vivid accent roles. Each UI element gets its own distinct hue so every component is instantly recognisable at a glance:
+
+  Cyan     → borders, panel titles, HUD ring
+  Amber    → system-status labels & values
+  Green    → FRIDAY AI response text (electric lime-green)
+  Pink     → USER prompt text (hot pink / rose)
+  Sky Blue → SYSTEM log messages
+  Yellow   → shortcut key labels, header highlights
+  Grey     → dim/muted supporting text
+  Orange   → header accent, uptime, version
+  Red      → error / critical alerts
+
+Background layers use very dark charcoal-grey so ALL the vivid accents stand out clearly rather than competing with a saturated blue backdrop.
 """
 
-# -- Backgrounds (darkest to panel-level) --------------------------------
-BG_DEEPEST = "#020B14"
-BG_APP = "#041522"
-BG_PANEL = "#071A2A"
-BG_PANEL_RAISED = "#0A263A"
+# ── Backgrounds ────────────────────────────────────────────────────────
+BG_DEEPEST    = "#0D0D0F"        # near-black charcoal — terminal floor
+BG_APP        = "#111115"        # app chrome, 1 step up
+BG_PANEL      = "#141418"        # panel fill — dark but not black
+BG_PANEL_ALT  = "#1A1A20"        # slightly raised panel (unused but kept)
 
-# -- Accents --------------------------------------------------------------
-ACCENT_PRIMARY = "#A200FF"
-ACCENT_BRIGHT = "#6F00FF"
-ACCENT_DEEP = "#5E00DA"
-ACCENT_SECONDARY = "#6E00EC"
+# ── Accent roles (each component has its own hue) ─────────────────────
+CYAN          = "#00E5FF"        # borders, HUD ring, panel titles
+CYAN_DIM      = "#007A8A"        # muted border / inactive element
+AMBER         = "#FFB300"        # system-status labels
+AMBER_DIM     = "#7A5500"        # muted system text
+GREEN_NEON    = "#39FF14"        # FRIDAY AI response — electric lime
+GREEN_DIM     = "#1A7A0A"        # continuation / padding text
+PINK_HOT      = "#fc8eac"        # USER prompt text — flamingo pink
+PINK_DIM      = "#d679a3"        # USER prefix dim
+SKY           = "#56CFE1"        # SYSTEM messages — light sky blue
+SKY_DIM       = "#2A6070"        # muted system lines
+YELLOW_NE     = "#FFE600"        # shortcut keys, version label
+ORANGE        = "#FF7B00"        # header name, uptime value
+RED_ALERT     = "#FF3B3B"        # errors / critical
+GREY_MID      = "#787880"        # neutral supporting text
+GREY_DIM      = "#3E3E46"        # dimmest text, column separators
+WHITE_SOFT    = "#E8EAF0"        # general readable body text
 
-# -- Text -------------------------------------------------------------------
-TEXT_BRIGHT = "#D7F3FF"
-TEXT_MID = "#D88FE8"
-TEXT_DIM = "#965FC7"
-TEXT_MUTED = "#714295"
+# ── Semantic aliases (used by all other modules) ───────────────────────
+COLOR_BACKGROUND     = BG_DEEPEST
+COLOR_PANEL_BG       = BG_PANEL
 
-# The one deliberate non-blue-ramp accent, used solely for the literal
-# text of user-submitted console lines so it's instantly scannable.
-COLOR_USER_TEXT = "#F2FBFF"
+# Borders
+COLOR_BORDER         = CYAN
+COLOR_BORDER_DIM     = CYAN_DIM
 
-# -- Semantic aliases -> keeps widget code readable and swappable --------
-COLOR_BACKGROUND = BG_DEEPEST
-COLOR_PANEL_BG = BG_PANEL
-COLOR_BORDER_DIM = ACCENT_SECONDARY
-COLOR_BORDER = ACCENT_PRIMARY
-COLOR_HUD_MAIN = ACCENT_PRIMARY
-COLOR_HUD_ACCENT = ACCENT_BRIGHT
-COLOR_TEXT = TEXT_MID
-COLOR_TEXT_BRIGHT = TEXT_BRIGHT
-COLOR_TEXT_DIM = TEXT_DIM
-COLOR_TEXT_DIMMEST = TEXT_MUTED
-COLOR_CRITICAL = ACCENT_BRIGHT
-COLOR_OK = "#3DDC97"
-COLOR_STATUS_ONLINE = ACCENT_BRIGHT
+# HUD
+COLOR_HUD_MAIN       = CYAN
+COLOR_HUD_ACCENT     = YELLOW_NE
+COLOR_HUD_DIM        = CYAN_DIM
+
+# Console roles — each gets a unique hue for instant visual separation
+COLOR_SYSTEM_LABEL   = SKY_DIM           # "SYSTEM" prefix
+COLOR_SYSTEM_TEXT    = SKY               # SYSTEM message body
+COLOR_USER_LABEL     = PINK_DIM          # "USER" prefix
+COLOR_USER_TEXT      = PINK_HOT          # user's actual typed text
+COLOR_FRIDAY_LABEL   = GREEN_DIM         # "F.R.I.D.A.Y." prefix
+COLOR_FRIDAY_TEXT    = GREEN_NEON        # FRIDAY's response text
+COLOR_TIMESTAMP      = GREY_DIM          # [HH:MM:SS] timestamps
+COLOR_SEPARATOR      = GREY_DIM          # the ">" gutter separator
+
+# Panel content
+COLOR_LABEL          = AMBER_DIM         # key labels in panels
+COLOR_VALUE          = AMBER             # live values in panels
+COLOR_OK             = GREEN_NEON        # online / ok status
+COLOR_CRITICAL       = RED_ALERT         # errors
+
+# Header / shortcuts
+COLOR_TEXT_BRIGHT    = WHITE_SOFT        # general bright readable text
+COLOR_TEXT           = GREY_MID          # general body text
+COLOR_TEXT_DIM       = GREY_DIM          # muted text
+COLOR_TEXT_DIMMEST   = "#282830"         # barely visible padding
+COLOR_STATUS_ONLINE  = GREEN_NEON        # blinking status dot
+COLOR_KEY            = YELLOW_NE         # shortcut key label
+COLOR_KEY_DESC       = GREY_MID          # shortcut description
+
+# Rich response formatting (streaming / markdown rendering)
+COLOR_CODE_BG        = "#1A2234"         # background for inline code spans (deep navy pill)
+COLOR_CODE_BLOCK_BG  = "#14141C"         # background for fenced code blocks
+COLOR_CODE_BORDER    = CYAN              # border around code blocks (#00B4D8)
+COLOR_BOLD           = WHITE_SOFT        # bold text in FRIDAY responses
+COLOR_ITALIC         = "#D0D0E0"         # italic text in FRIDAY responses
+COLOR_INLINE_CODE    = "#00F0FF"         # inline `code` text color (electric cyan)
+COLOR_BULLET         = CYAN              # bullet point markers (- / *)
+COLOR_CODE_LANG      = AMBER             # language label on code blocks (#E89A3C)
+COLOR_CODE_COPY      = GREEN_NEON        # copy button text (#39FF14)
+COLOR_CODE_COPY_BG   = "#1C1C28"         # copy button background
+COLOR_FORMULA        = "#FFD166"         # math / formulas / equations / chemical symbols
+COLOR_STREAM_WARN    = AMBER             # stream interruption warnings
 
 APP_CSS = f"""
 Screen {{
@@ -53,41 +98,29 @@ Screen {{
     color: {COLOR_TEXT};
 }}
 
+/* ── Header ──────────────────────────────────────────────────────────── */
 #header {{
     height: 2;
-    color: {COLOR_TEXT_BRIGHT};
+    color: {WHITE_SOFT};
     padding: 0 1;
     background: {BG_APP};
-    border-bottom: solid {COLOR_BORDER_DIM};
+    border-bottom: solid {CYAN_DIM};
 }}
 
+/* ── Body: sidebar + HUD, capped at 50% of screen ───────────────────── */
 #body {{
     layout: horizontal;
-    height: 1fr;
+    height: auto;
+    max-height: 50%;
 }}
 
-#left_col, #right_col {{
+#left_col {{
     width: 30;
     layout: vertical;
 }}
 
-#left_col.hidden, #right_col.hidden {{
+#left_col.hidden {{
     display: none;
-}}
-
-.panel {{
-    border: round {COLOR_BORDER_DIM};
-    border-title-color: {COLOR_TEXT_BRIGHT};
-    border-title-background: {COLOR_PANEL_BG};
-    border-title-align: left;
-    background: {COLOR_PANEL_BG};
-    color: {COLOR_TEXT};
-    padding: 0 1;
-    height: auto;
-}}
-
-.panel:focus-within {{
-    border: round {ACCENT_BRIGHT};
 }}
 
 #center_col {{
@@ -98,40 +131,60 @@ Screen {{
 
 #hud {{
     height: 1fr;
+    min-height: 10;
     content-align: center middle;
-    color: {COLOR_HUD_MAIN};
+    color: {CYAN};
 }}
 
+/* ── Generic panel style ─────────────────────────────────────────────── */
+.panel {{
+    border: round {CYAN_DIM};
+    border-title-color: {CYAN};
+    border-title-background: {BG_PANEL};
+    border-title-align: left;
+    background: {BG_PANEL};
+    color: {GREY_MID};
+    padding: 0 1;
+    height: auto;
+}}
+
+.panel:focus-within {{
+    border: round {CYAN};
+}}
+
+/* ── Bottom row: console + shortcuts, fills remaining space ──────────── */
 #bottom_row {{
     layout: horizontal;
-    height: 13;
+    height: 1fr;
+    min-height: 10;
 }}
 
 #bottom_row.stacked {{
     layout: vertical;
-    height: 22;
 }}
 
+/* ── Console panel ───────────────────────────────────────────────────── */
 #console_panel {{
-    border: round {COLOR_BORDER_DIM};
-    border-title-color: {COLOR_TEXT_BRIGHT};
-    border-title-background: {COLOR_PANEL_BG};
+    border: round {CYAN_DIM};
+    border-title-color: {CYAN};
+    border-title-background: {BG_PANEL};
     border-title-align: left;
-    background: {COLOR_PANEL_BG};
+    background: {BG_PANEL};
     width: 3fr;
     height: 1fr;
     padding: 0 1;
-    scrollbar-color: {ACCENT_SECONDARY};
-    scrollbar-color-hover: {ACCENT_PRIMARY};
-    scrollbar-color-active: {ACCENT_BRIGHT};
+    scrollbar-color: {CYAN_DIM};
+    scrollbar-color-hover: {CYAN};
+    scrollbar-color-active: {YELLOW_NE};
 }}
 
+/* ── Shortcuts panel ─────────────────────────────────────────────────── */
 #shortcuts_panel {{
-    border: round {COLOR_BORDER_DIM};
-    border-title-color: {COLOR_TEXT_BRIGHT};
-    border-title-background: {COLOR_PANEL_BG};
+    border: round {CYAN_DIM};
+    border-title-color: {CYAN};
+    border-title-background: {BG_PANEL};
     border-title-align: left;
-    background: {COLOR_PANEL_BG};
+    background: {BG_PANEL};
     width: 1fr;
     height: 1fr;
     padding: 0 1;
@@ -141,32 +194,54 @@ Screen {{
     width: 1fr;
 }}
 
+/* ── Prompt bar ──────────────────────────────────────────────────────── */
 #prompt_bar {{
     height: 3;
-    border: round {COLOR_BORDER_DIM};
-    background: {COLOR_PANEL_BG};
+    border: round {CYAN_DIM};
+    background: {BG_PANEL};
     padding: 0 1;
     layout: horizontal;
 }}
 
 #prompt_bar:focus-within {{
-    border: round {ACCENT_BRIGHT};
+    border: round {PINK_HOT};
 }}
 
 #prompt_caret {{
     width: 2;
-    color: {ACCENT_BRIGHT};
+    color: {PINK_HOT};
     content-align: left middle;
     text-style: bold;
 }}
 
 #prompt_input {{
-    background: {COLOR_PANEL_BG};
-    color: {COLOR_TEXT_BRIGHT};
+    background: {BG_PANEL};
+    color: {PINK_HOT};
     border: none;
 }}
 
 #prompt_input:focus {{
-    background: {COLOR_PANEL_BG};
+    background: {BG_PANEL};
+}}
+
+/* ── Responsive tweaks ───────────────────────────────────────────────── */
+#bottom_row.compact-bottom {{
+    min-height: 7;
+}}
+
+#shortcuts_panel.minimal-hidden {{
+    display: none;
+}}
+
+#bottom_row.minimal-shortcuts #console_panel {{
+    width: 1fr;
+}}
+
+#body.tiny {{
+    display: none;
+}}
+
+#header.condensed {{
+    height: 2;
 }}
 """

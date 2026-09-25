@@ -22,16 +22,24 @@ BASE_DIR = get_workspace_dir()
 IMAGE_TAG = "friday-sandbox:latest"
 CONTAINER_NAME = "friday-sandbox"
 
-_client = docker.from_env()
+_client = None  # Lazy-initialised — only connect to Docker when actually needed
+
+
+def _get_client():
+    global _client
+    if _client is None:
+        _client = docker.from_env()
+    return _client
 
 
 def _ensure_image():
+    client = _get_client()
     try:
-        _client.images.get(IMAGE_TAG)
+        client.images.get(IMAGE_TAG)
         print(f"[sandbox] image {IMAGE_TAG} already built")
     except ImageNotFound:
         print(f"[sandbox] building image {IMAGE_TAG} from ./dockerfile (first run only)...")
-        for chunk in _client.api.build(path=str(BASE_DIR), dockerfile="dockerfile", tag=IMAGE_TAG, decode=True):
+        for chunk in client.api.build(path=str(BASE_DIR), dockerfile="dockerfile", tag=IMAGE_TAG, decode=True):
             line = chunk.get("stream") or chunk.get("status") or ""
             if line.strip():
                 print(f"[docker build] {line.strip()}")
@@ -41,9 +49,10 @@ def _ensure_image():
 
 
 def _ensure_container():
+    client = _get_client()
     _ensure_image()
     try:
-        container = _client.containers.get(CONTAINER_NAME)
+        container = client.containers.get(CONTAINER_NAME)
         if container.status != "running":
             print(f"[sandbox] starting existing container {CONTAINER_NAME}")
             container.start()
@@ -52,7 +61,7 @@ def _ensure_container():
         return container
     except NotFound:
         print(f"[sandbox] creating container {CONTAINER_NAME}")
-        return _client.containers.run(
+        return client.containers.run(
             IMAGE_TAG,
             name=CONTAINER_NAME,
             detach=True,

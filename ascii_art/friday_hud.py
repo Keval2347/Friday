@@ -41,7 +41,10 @@ def render_hud(width: int, height: int, frame: int, compact: bool = False) -> Te
     stays calm rather than flickering.
     """
     width = max(width, 24)
-    height = max(height, 14)
+    height = max(height, 8)
+
+    # Micro mode: too small for ring geometry — just wordmark + subtitle
+    micro = width < 30 or height < 15
 
     grid = [[" "] * width for _ in range(height)]
     style_grid: list[list[str]] = [["dim"] * width for _ in range(height)]
@@ -53,50 +56,51 @@ def render_hud(width: int, height: int, frame: int, compact: bool = False) -> Te
     pulse_phase = (frame % 16)
     pulse_on = pulse_phase < 8
 
-    # -- Outer ring: one clean band of evenly spaced dots -----------------
-    ring_r = max_r
-    for tick_i in range(_TICK_COUNT):
-        angle = (360.0 / _TICK_COUNT) * tick_i
-        rad = math.radians(angle)
-        x = int(round(cx + math.cos(rad) * ring_r))
-        y = int(round(cy + math.sin(rad) * ring_r / _ASPECT))
-        if not (0 <= x < width and 0 <= y < height):
-            continue
-        delta = min(abs(angle - scan_angle), 360 - abs(angle - scan_angle))
-        if delta < _SCAN_WIDTH_DEG / 2:
-            grid[y][x] = "#"
-            style_grid[y][x] = "bright"
-        else:
-            grid[y][x] = _RING_CHAR
-            style_grid[y][x] = "main" if tick_i % 4 == 0 else "dim"
-
-    # -- Inner ring: faint, sparse, purely to suggest depth ----------------
-    if not compact:
-        inner_r = max_r * 0.55
-        inner_ticks = _TICK_COUNT // 2
-        for tick_i in range(inner_ticks):
-            angle = (360.0 / inner_ticks) * tick_i
-            if tick_i % 3 != 0:
-                continue
+    if not micro:
+        # -- Outer ring: one clean band of evenly spaced dots ----------------
+        ring_r = max_r
+        for tick_i in range(_TICK_COUNT):
+            angle = (360.0 / _TICK_COUNT) * tick_i
             rad = math.radians(angle)
-            x = int(round(cx + math.cos(rad) * inner_r))
-            y = int(round(cy + math.sin(rad) * inner_r / _ASPECT))
-            if 0 <= x < width and 0 <= y < height and grid[y][x] == " ":
-                grid[y][x] = "."
+            x = int(round(cx + math.cos(rad) * ring_r))
+            y = int(round(cy + math.sin(rad) * ring_r / _ASPECT))
+            if not (0 <= x < width and 0 <= y < height):
+                continue
+            delta = min(abs(angle - scan_angle), 360 - abs(angle - scan_angle))
+            if delta < _SCAN_WIDTH_DEG / 2:
+                grid[y][x] = "#"
+                style_grid[y][x] = "bright"
+            else:
+                grid[y][x] = _RING_CHAR
+                style_grid[y][x] = "main" if tick_i % 4 == 0 else "dim"
+
+        # -- Inner ring: faint, sparse, purely to suggest depth ---------------
+        if not compact:
+            inner_r = max_r * 0.55
+            inner_ticks = _TICK_COUNT // 2
+            for tick_i in range(inner_ticks):
+                angle = (360.0 / inner_ticks) * tick_i
+                if tick_i % 3 != 0:
+                    continue
+                rad = math.radians(angle)
+                x = int(round(cx + math.cos(rad) * inner_r))
+                y = int(round(cy + math.sin(rad) * inner_r / _ASPECT))
+                if 0 <= x < width and 0 <= y < height and grid[y][x] == " ":
+                    grid[y][x] = "."
+                    style_grid[y][x] = "dim"
+
+        # -- Four small cardinal ticks just outside the ring -----------------
+        for deg in (0, 90, 180, 270):
+            rad = math.radians(deg)
+            x = int(round(cx + math.cos(rad) * (ring_r + 1.5)))
+            y = int(round(cy + math.sin(rad) * (ring_r + 1.5) / _ASPECT))
+            if 0 <= x < width and 0 <= y < height:
+                grid[y][x] = "+"
                 style_grid[y][x] = "dim"
 
-    # -- Four small cardinal ticks just outside the ring -------------------
-    for deg in (0, 90, 180, 270):
-        rad = math.radians(deg)
-        x = int(round(cx + math.cos(rad) * (ring_r + 1.5)))
-        y = int(round(cy + math.sin(rad) * (ring_r + 1.5) / _ASPECT))
-        if 0 <= x < width and 0 <= y < height:
-            grid[y][x] = "+"
-            style_grid[y][x] = "dim"
-
     # -- Center wordmark + subtitle, overlaid last so it always reads clean
-    logo_scale = 2 if (not compact and width > 100 and height > 38) else 1
-    logo_rows = build_logo(scale=logo_scale)
+    logo_scale = 2 if (not compact and not micro and width > 100 and height > 38) else 1
+    logo_rows = build_logo(scale=logo_scale, max_width=width)
     logo_h = len(logo_rows)
 
     # Vertical: center the whole block (logo + blank + subtitle) on cy.
@@ -144,14 +148,14 @@ def _stamp_centered(grid, style_grid, width, y, text, cx, style_name):
 
 
 _STYLE_COLORS = {
-    "dim": theme.COLOR_TEXT_DIMMEST,
-    "text": theme.COLOR_TEXT,
-    "main": theme.COLOR_HUD_MAIN,
-    "accent": theme.COLOR_HUD_ACCENT,
-    "bright": theme.COLOR_HUD_ACCENT,
-    "wordmark": theme.COLOR_HUD_MAIN,
-    "wordmark_pulse": theme.COLOR_HUD_ACCENT,
-    "subtitle": theme.COLOR_TEXT_DIM,
+    "dim":            theme.GREY_DIM,          # background ring dots — barely visible
+    "text":           theme.GREY_MID,           # neutral text
+    "main":           theme.CYAN,               # ring main color — electric cyan
+    "accent":         theme.YELLOW_NE,          # accent glow
+    "bright":         theme.YELLOW_NE,          # scan-sweep highlight — neon yellow
+    "wordmark":       theme.CYAN,               # F.R.I.D.A.Y. logo — cyan
+    "wordmark_pulse": theme.WHITE_SOFT,         # pulse frame — near-white flash
+    "subtitle":       theme.ORANGE,             # "AUTONOMOUS AI AGENT" — warm orange
 }
 
 
